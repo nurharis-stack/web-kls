@@ -1,11 +1,20 @@
-/* Konfigurasi opsional.
-   Isi SUPABASE_URL dan SUPABASE_ANON_KEY agar data tersimpan bersama (bisa dipakai semua orang).
-   Kosongkan untuk mode lokal (hanya di perangkat ini).
-   Panduan: buka halaman Integrasi & AI di dalam web.
+/* Konfigurasi Supabase pusat (kunci publishable/anon aman untuk frontend).
+   Override lokal opsional: localStorage key elfzwolf_remote_cfg.
 */
-window.APP_CONFIG = Object.assign({
-  SUPABASE_URL: '',
-  SUPABASE_ANON_KEY: '',
-  SUPABASE_TABLE: 'elfzwolf_store',
-  SUPABASE_ROW_ID: 'kelas-xi-elfzwolf'
-}, (() => { try { return JSON.parse(localStorage.getItem('elfzwolf_remote_cfg') || '{}') || {}; } catch (e) { return {}; } })());
+(() => {
+  const base = {
+    SUPABASE_URL: 'https://wdjfcixpukekanqnrrsl.supabase.co',
+    SUPABASE_ANON_KEY: 'sb_publishable_nBxzT1Pq-zhIQ08airgWjA_EDTEwze_',
+    SUPABASE_TABLE: 'elfzwolf_store',
+    SUPABASE_ROW_ID: 'kelas-xi-elfzwolf'
+  };
+  let ov = {};
+  try { ov = JSON.parse(localStorage.getItem('elfzwolf_remote_cfg') || '{}') || {}; } catch (e) { ov = {}; }
+  const clean = {};
+  Object.keys(base).forEach((k) => {
+    const v = ov[k] && String(ov[k]).trim();
+    // jangan timpa config pusat yang sudah diisi
+    if (v && !String(base[k] || '').trim()) clean[k] = v;
+  });
+  window.APP_CONFIG = Object.assign({}, base, clean);
+})();

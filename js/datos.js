@@ -280,7 +280,7 @@ const DB = (() => {
       return { ok: true };
     } catch (e) {
       console.warn('Remote save failed', e);
-      return { ok: false, error: e };
+      return { ok: false, error: e, reason: e && e.reason || 'remote-error' };
     }
   };
 

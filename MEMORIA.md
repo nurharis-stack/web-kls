@@ -46,10 +46,14 @@ Diseñado para uso diario de toda la clase; los datos (perfil, anuncios, chat, e
 - Auto-logout: interruptor en ajustes; monitor de inactividad de 30 min implementado en `App`.
 
 ## Sincronización online (opcional)
-- `js/config.js` guarda config Supabase; también se puede sobrescribir por `localStorage` key `elfzwolf_remote_cfg` desde halaman Integrasi & AI.
+- `js/config.js` guarda config Supabase pusat (URL + publishable/anon key); override lokal `elfzwolf_remote_cfg` hanya menimpa field non-kosong.
 - `js/store.js` maneja load/save a tabla Supabase `elfzwolf_store` (fila `kelas-xi-elfzwolf`). Si config vacío, modo lokal.
-- `DB.pullRemote()`/`pushRemote()` en `js/datos.js`; `App.syncRemote()` en boot/focus/visibility/intervalo (15s) para acercar comportamiento multi-dispositivo.
-- Para acceso publik nyata: isi Supabase + publish ke GitHub Pages (butuh akun GitHub terhubung di Hefesto).
+- `DB.pullRemote()`/`pushRemote()` en `js/datos.js`; `App.syncRemote()` en boot/focus/visibility/intervalo (15s) untuk mendekati sinkron multi-perangkat.
+- 2026-12-14: Supabase URL/key publishable diisi di `js/config.js` dan dipush ke `main`. Cek REST: tabel `public.elfzwolf_store` belum ada (PGRST205). Jalankan `supabase/setup-store.sql` di Supabase SQL Editor untuk mengaktifkan sinkronisasi online penuh.
+
+## Publish
+- 2026-12-14: repo GitHub dibuat `nurharis-stack/web-kls` (public), branch `main` dipush, GitHub Pages aktif (source `main` `/`).
+- URL publik: https://nurharis-stack.github.io/web-kls/ (build Pages butuh sebentar setelah push pertama).
 
 ## Verificación
 - `node --check` pasa en todos los `js/*.js` y `sw.js`.

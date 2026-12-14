@@ -307,9 +307,15 @@ const App = (() => {
     try {
       const res = await DB.pullRemote();
       if (!res || !res.ok) {
-        if (!silent) Util.toast('Gagal menyambung ke server. Mode lokal aktif.', 'error');
+        if (!silent) {
+          const reason = (res && (res.reason || (res.error && res.error.reason))) || '';
+          if (reason === 'table-missing') Util.toast('Tabel Supabase belum dibuat. Jalankan supabase/setup-store.sql di SQL Editor.', 'error', 5000);
+          else Util.toast('Gagal menyambung ke server. Cek koneksi/policy Supabase.', 'error');
+        }
         return res;
       }
+      // jika data lokal berbeda dari remote (perubahan offline), dorong ke server
+      try { await DB.pushRemote(); } catch (e) { /* ignore */ }
       if (res.data && res.changed && rerender) {
         const active = document.activeElement;
         const typing = active && ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName);
@@ -321,8 +327,11 @@ const App = (() => {
       if (!silent) Util.toast(res.changed ? 'Data kelas tersinkron dari server.' : 'Data sudah mutakhir.', 'success');
       return res;
     } catch (e) {
-      if (!silent) Util.toast('Gagal menyambung ke server. Mode lokal aktif.', 'error');
-      return { ok: false, error: e };
+      if (!silent) {
+        if (e && e.reason === 'table-missing') Util.toast('Tabel Supabase belum dibuat. Jalankan supabase/setup-store.sql di SQL Editor.', 'error', 5000);
+        else Util.toast('Gagal menyambung ke server. Cek koneksi/policy Supabase.', 'error');
+      }
+      return { ok: false, error: e, reason: e && e.reason };
     }
   };
 

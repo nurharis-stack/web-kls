@@ -11,12 +11,23 @@ const Store = (() => {
     'Content-Type': 'application/json'
   }, extra || {});
 
+  const parseErr = async (res) => {
+    let msg = '';
+    try { const j = await res.json(); msg = j.message || j.hint || j.code || ''; } catch (e) { msg = ''; }
+    return { status: res.status, message: msg };
+  };
+
   const save = async (state) => {
     if (!base() || !key()) return { ok: false, reason: 'not-configured' };
     const url = base() + '/rest/v1/' + encodeURIComponent(table()) + '?on_conflict=id';
     const body = JSON.stringify([{ id: rowId(), data: state, updated_at: new Date().toISOString() }]);
     const res = await fetch(url, { method: 'POST', headers: headers({ Prefer: 'resolution=merge-duplicates,return=minimal' }), body });
-    if (!res.ok) throw new Error('Gagal menyimpan ke server (' + res.status + ')');
+    if (!res.ok) {
+      const e = await parseErr(res);
+      const err = new Error(e.message || ('Gagal menyimpan ke server (' + res.status + ')'));
+      err.status = e.status; err.reason = e.status === 404 ? 'table-missing' : 'remote-error';
+      throw err;
+    }
     return { ok: true };
   };
 
@@ -24,7 +35,12 @@ const Store = (() => {
     if (!base() || !key()) return { ok: false, reason: 'not-configured' };
     const url = base() + '/rest/v1/' + encodeURIComponent(table()) + '?select=data,updated_at&id=eq.' + encodeURIComponent(rowId()) + '&limit=1';
     const res = await fetch(url, { headers: headers() });
-    if (!res.ok) throw new Error('Gagal memuat dari server (' + res.status + ')');
+    if (!res.ok) {
+      const e = await parseErr(res);
+      const err = new Error(e.message || ('Gagal memuat dari server (' + res.status + ')'));
+      err.status = e.status; err.reason = e.status === 404 ? 'table-missing' : 'remote-error';
+      throw err;
+    }
     const rows = await res.json();
     if (!rows || !rows.length || !rows[0].data) return { ok: true, empty: true };
     return { ok: true, data: rows[0].data, updatedAt: rows[0].updated_at };
