@@ -489,19 +489,16 @@ Views.integrations = (root) => {
       <p><strong>Tujuan:</strong> semua orang bisa buka link yang sama dan datanya tersinkron.</p>
       <ol style="padding-left:20px">
         <li>Buka <strong>supabase.com</strong> → buat project (gratis).</li>
-        <li>Masuk ke <strong>SQL Editor</strong> lalu jalankan SQL ini (sama dengan <code>supabase/setup-store.sql</code>):
+        <li>Masuk ke <strong>SQL Editor</strong> (pastikan kosong dulu) lalu jalankan SQL ini:
           <pre style="white-space:pre-wrap;background:var(--surface-2);padding:10px;border-radius:10px;margin-top:6px">create table if not exists public.elfzwolf_store (
   id text primary key,
   data jsonb not null default '{}'::jsonb,
   updated_at timestamptz not null default now()
 );
 alter table public.elfzwolf_store enable row level security;
-drop policy if exists "elfzwolf_store_select" on public.elfzwolf_store;
-create policy "elfzwolf_store_select" on public.elfzwolf_store for select using (true);
-drop policy if exists "elfzwolf_store_insert" on public.elfzwolf_store;
-create policy "elfzwolf_store_insert" on public.elfzwolf_store for insert with check (true);
-drop policy if exists "elfzwolf_store_update" on public.elfzwolf_store;
-create policy "elfzwolf_store_update" on public.elfzwolf_store for update using (true) with check (true);</pre>
+grant select, insert, update on public.elfzwolf_store to anon, authenticated;
+drop policy if exists elfzwolf_all on public.elfzwolf_store;
+create policy elfzwolf_all on public.elfzwolf_store for all to anon, authenticated using (true) with check (true);</pre>
         </li>
         <li>Di Supabase: <strong>Project Settings → API</strong>. Salin <em>Project URL</em> dan <em>anon public key</em>.</li>
         <li>Tempel di kolom di atas, lalu klik <strong>Simpan & sambungkan</strong>. (Atau edit <code>js/config.js</code>.)</li>
