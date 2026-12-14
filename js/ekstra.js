@@ -404,17 +404,30 @@ Views.integrations = (root) => {
     { id: 'wa', name: 'WhatsApp', icon: 'phone', desc: 'Bagikan pengumuman ke grup WhatsApp kelas.' }
   ];
   const online = window.Store && Store.enabled;
+  const stRemote = window.Store ? Store.status : 'not-configured';
+  const bannerBg = stRemote === 'connected' ? 'rgba(16,185,129,.10)' : stRemote === 'table-missing' ? 'rgba(245,158,11,.12)' : 'var(--violet-soft)';
+  const bannerIc = stRemote === 'connected' ? 'ic-green' : stRemote === 'table-missing' ? 'ic-amber' : 'ic-brand';
+  const bannerTitle = stRemote === 'connected' ? 'Mode online aktif.' : stRemote === 'table-missing' ? 'Tabel Supabase belum dibuat.' : online ? 'Sinkronisasi siap.' : 'Mode lokal aktif.';
+  const bannerMsg = stRemote === 'connected'
+    ? 'Data kelas tersinkron ke Supabase (bisa diakses bersama lewat link GitHub Pages).'
+    : stRemote === 'table-missing'
+      ? 'Config Supabase sudah terisi, tetapi tabel public.elfzwolf_store belum ada. Jalankan isi file supabase/setup-store.sql di Supabase SQL Editor.'
+      : online
+        ? 'Config Supabase terisi. Klik "Sinkron sekarang" untuk memeriksa sambungan server.'
+        : 'Data masih tersimpan di perangkat ini. Isi konfigurasi Supabase di bawah agar bisa diakses orang lain.';
+  const badgeCls = stRemote === 'connected' ? 'badge-green' : stRemote === 'table-missing' ? 'badge-amber' : online ? 'badge-sky' : 'badge-gray';
+  const badgeText = stRemote === 'connected' ? 'Tersambung' : stRemote === 'table-missing' ? 'Perlu tabel SQL' : online ? 'Siap dicek' : 'Belum disambung';
   root.innerHTML = `
     ${UI.pageHead('Integrasi & AI', 'Hubungkan layanan eksternal dan gunakan asisten belajar lokal.', '', 'Lanjutan')}
-    <div class="card card-pad" style="margin-bottom:20px;background:${online ? 'rgba(16,185,129,.10)' : 'var(--violet-soft)'};border-color:transparent">
-      <div class="row" style="gap:12px"><span class="stat-ic ${online ? 'ic-green' : 'ic-brand'}" style="width:42px;height:42px">${Util.icon(online ? 'check' : 'shield', 20)}</span>
-      <div class="small"><strong>${online ? 'Mode online aktif.' : 'Mode lokal aktif.'}</strong> ${online ? 'Data kelas disimpan ke Supabase (bisa diakses bersama lewat link yang sama).' : 'Data masih tersimpan di perangkat ini. Isi konfigurasi Supabase di bawah agar bisa dipakai dan diakses orang lain secara nyata.'}</div></div>
+    <div class="card card-pad" style="margin-bottom:20px;background:${bannerBg};border-color:transparent">
+      <div class="row" style="gap:12px"><span class="stat-ic ${bannerIc}" style="width:42px;height:42px">${Util.icon(stRemote === 'connected' ? 'check' : 'shield', 20)}</span>
+      <div class="small"><strong>${bannerTitle}</strong> ${bannerMsg}</div></div>
     </div>
 
     <div class="card card-pad stack" style="margin-bottom:20px">
       <div class="row" style="justify-content:space-between;gap:12px;flex-wrap:wrap">
         <div><h3 style="font-size:16px;font-weight:800">${Util.icon('database', 18)} Biar bisa dipakai orang lain (online)</h3><div class="small muted">Isi URL & anon key Supabase. Setelah diisi, buka web ini lewat link yang sama (GitHub Pages) — data akan tersinkron.</div></div>
-        <span class="badge ${online ? 'badge-green' : 'badge-gray'}">${online ? 'Tersambung' : 'Belum disambung'}</span>
+        <span class="badge ${badgeCls}">${badgeText}</span>
       </div>
       <div class="grid g-2">
         <div class="field"><label>Supabase URL</label><input class="input" id="cfg-supa-url" placeholder="https://xxxx.supabase.co" value="${Util.esc((window.APP_CONFIG && APP_CONFIG.SUPABASE_URL) || '')}"></div>
@@ -476,16 +489,19 @@ Views.integrations = (root) => {
       <p><strong>Tujuan:</strong> semua orang bisa buka link yang sama dan datanya tersinkron.</p>
       <ol style="padding-left:20px">
         <li>Buka <strong>supabase.com</strong> → buat project (gratis).</li>
-        <li>Masuk ke <strong>SQL Editor</strong> lalu jalankan SQL ini:
-          <pre style="white-space:pre-wrap;background:var(--surface-2);padding:10px;border-radius:10px;margin-top:6px">create table if not exists elfzwolf_store (
+        <li>Masuk ke <strong>SQL Editor</strong> lalu jalankan SQL ini (sama dengan <code>supabase/setup-store.sql</code>):
+          <pre style="white-space:pre-wrap;background:var(--surface-2);padding:10px;border-radius:10px;margin-top:6px">create table if not exists public.elfzwolf_store (
   id text primary key,
-  data jsonb not null,
-  updated_at timestamptz default now()
+  data jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
 );
-alter table elfzwolf_store enable row level security;
-create policy "public read" on elfzwolf_store for select using (true);
-create policy "public write" on elfzwolf_store for insert with check (true);
-create policy "public update" on elfzwolf_store for update using (true);</pre>
+alter table public.elfzwolf_store enable row level security;
+drop policy if exists "elfzwolf_store_select" on public.elfzwolf_store;
+create policy "elfzwolf_store_select" on public.elfzwolf_store for select using (true);
+drop policy if exists "elfzwolf_store_insert" on public.elfzwolf_store;
+create policy "elfzwolf_store_insert" on public.elfzwolf_store for insert with check (true);
+drop policy if exists "elfzwolf_store_update" on public.elfzwolf_store;
+create policy "elfzwolf_store_update" on public.elfzwolf_store for update using (true) with check (true);</pre>
         </li>
         <li>Di Supabase: <strong>Project Settings → API</strong>. Salin <em>Project URL</em> dan <em>anon public key</em>.</li>
         <li>Tempel di kolom di atas, lalu klik <strong>Simpan & sambungkan</strong>. (Atau edit <code>js/config.js</code>.)</li>
@@ -513,7 +529,11 @@ create policy "public update" on elfzwolf_store for update using (true);</pre>
         Util.toast('Tersimpan, tapi gagal memeriksa server. Cek URL/key/tabel.', 'error');
       }
       App.refresh();
-    } catch (e) { Util.toast('Gagal menyambung: ' + (e.message || e), 'error'); }
+    } catch (e) {
+      if (e && e.reason === 'table-missing') Util.toast('Tabel elfzwolf_store belum ada. Jalankan supabase/setup-store.sql di SQL Editor.', 'error', 5000);
+      else Util.toast('Gagal menyambung: ' + (e.message || e), 'error');
+      App.refresh();
+    }
   });
   const syncNow = root.querySelector('[data-sync-now]');
   if (syncNow) syncNow.addEventListener('click', async () => {

@@ -250,10 +250,15 @@ const DB = (() => {
     return fresh;
   };
 
+  const DIRTY_KEY = 'elfzwolf_dirty_v1';
+  const hasCached = (() => { try { return !!localStorage.getItem(KEY); } catch (e) { return false; } })();
   let state = load();
   let remoteTimer = null;
   let lastRemotePush = 0;
   let applyingRemote = false;
+
+  const isDirty = () => { try { return localStorage.getItem(DIRTY_KEY) === '1'; } catch (e) { return false; } };
+  const setDirty = (v) => { try { if (v) localStorage.setItem(DIRTY_KEY, '1'); else localStorage.removeItem(DIRTY_KEY); } catch (e) {} };
 
   const save = (opts = {}) => {
     try {
@@ -262,7 +267,10 @@ const DB = (() => {
       Util.toast('Penyimpanan penuh — data mungkin tidak tersimpan. Hapus media besar.', 'error', 4200);
       return false;
     }
-    if (!opts.localOnly && !applyingRemote) scheduleRemotePush();
+    if (!opts.localOnly && !applyingRemote) {
+      setDirty(true);
+      scheduleRemotePush();
+    }
     return true;
   };
 
@@ -277,6 +285,7 @@ const DB = (() => {
     try {
       await Store.save(state);
       lastRemotePush = Date.now();
+      setDirty(false);
       return { ok: true };
     } catch (e) {
       console.warn('Remote save failed', e);
@@ -319,7 +328,7 @@ const DB = (() => {
     }
     save();
   };
-  const logout = () => { state.session = null; save(); };
+  const logout = () => { state.session = null; save({ localOnly: true }); };
 
   const addNotification = (text, opts = {}) => {
     state.notifications.unshift({ id: Util.uid('n'), userId: opts.userId || null, text, type: opts.type || 'bell', ts: new Date().toISOString(), read: false, link: opts.link || '' });
@@ -351,5 +360,5 @@ const DB = (() => {
     save();
   };
 
-  return { get: () => state, save, seed, reset, getUser, user, setSession, logout, addNotification, log, progressFor, levelOf, levelName, exportData, importData, pullRemote, pushRemote, KEY };
+  return { get: () => state, save, seed, reset, getUser, user, setSession, logout, addNotification, log, progressFor, levelOf, levelName, exportData, importData, pullRemote, pushRemote, hasPending: isDirty, hasCached, KEY };
 })();

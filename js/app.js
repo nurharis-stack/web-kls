@@ -305,6 +305,13 @@ const App = (() => {
   const syncRemote = async (silent = true, rerender = true) => {
     if (!window.Store || !Store.enabled) return { ok: false, reason: 'not-configured' };
     try {
+      if (DB.hasPending && DB.hasPending()) {
+        const pushed = await DB.pushRemote();
+        if (!pushed.ok && pushed.reason === 'table-missing') {
+          if (!silent) Util.toast('Tabel Supabase belum dibuat. Jalankan supabase/setup-store.sql di SQL Editor.', 'error', 5000);
+          return pushed;
+        }
+      }
       const res = await DB.pullRemote();
       if (!res || !res.ok) {
         if (!silent) {
@@ -314,8 +321,14 @@ const App = (() => {
         }
         return res;
       }
-      // jika data lokal berbeda dari remote (perubahan offline), dorong ke server
-      try { await DB.pushRemote(); } catch (e) { /* ignore */ }
+      if (res.empty) {
+        const seeded = await DB.pushRemote();
+        if (!seeded.ok && !silent) {
+          if (seeded.reason === 'table-missing') Util.toast('Tabel Supabase belum dibuat. Jalankan supabase/setup-store.sql di SQL Editor.', 'error', 5000);
+          else Util.toast('Gagal mengunggah data awal ke server.', 'error');
+          return seeded;
+        }
+      }
       if (res.data && res.changed && rerender) {
         const active = document.activeElement;
         const typing = active && ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName);
@@ -324,7 +337,7 @@ const App = (() => {
           else renderAuth();
         }
       }
-      if (!silent) Util.toast(res.changed ? 'Data kelas tersinkron dari server.' : 'Data sudah mutakhir.', 'success');
+      if (!silent) Util.toast(res.changed ? 'Data kelas tersinkron dari server.' : (res.empty ? 'Data awal kelas diunggah ke server.' : 'Data sudah mutakhir.'), 'success');
       return res;
     } catch (e) {
       if (!silent) {
@@ -337,7 +350,7 @@ const App = (() => {
 
   const boot = async () => {
     Util.applyTheme(getTheme());
-    if (window.Store && Store.enabled) await syncRemote(true, false);
+    if (window.Store && Store.enabled && !DB.hasCached) await syncRemote(true, false);
     const st = DB.get();
     st.stats.visits = (st.stats.visits || 0) + 1; DB.save({ localOnly: true });
     window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; });
@@ -345,6 +358,7 @@ const App = (() => {
     ['click', 'keydown', 'mousemove', 'scroll', 'touchstart'].forEach((ev) => window.addEventListener(ev, idleReset, { passive: true }));
     if (DB.user()) { renderShell(); onRoute(); }
     else renderAuth();
+    if (window.Store && Store.enabled && DB.hasCached) syncRemote(true, true);
     window.addEventListener('focus', () => syncRemote(true));
     document.addEventListener('visibilitychange', () => { if (!document.hidden) syncRemote(true); });
     setInterval(() => { if (window.Store && Store.enabled && !document.hidden) syncRemote(true); }, 15000);

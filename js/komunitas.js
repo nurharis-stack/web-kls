@@ -641,9 +641,21 @@ Views.chat = (root) => {
   let active = myRooms[0] ? myRooms[0].id : null;
   if (window.__pendingChatWith) { active = ensurePrivate(window.__pendingChatWith); window.__pendingChatWith = null; }
 
+  const stRemote = window.Store ? Store.status : 'not-configured';
+  const chatBannerBg = stRemote === 'connected' ? 'rgba(16,185,129,.10)' : stRemote === 'table-missing' ? 'rgba(245,158,11,.12)' : 'var(--violet-soft)';
+  const chatBannerIc = stRemote === 'connected' ? 'ic-green' : stRemote === 'table-missing' ? 'ic-amber' : 'ic-brand';
+  const chatBannerTitle = stRemote === 'connected' ? 'Mode online aktif.' : stRemote === 'table-missing' ? 'Tabel Supabase belum dibuat.' : (window.Store && Store.enabled) ? 'Sinkronisasi siap.' : 'Mode lokal (perangkat ini).';
+  const chatBannerMsg = stRemote === 'connected'
+    ? 'Pesan/file akan tersinkron lewat Supabase. Pastikan semua orang membuka link web yang sama.'
+    : stRemote === 'table-missing'
+      ? 'Config Supabase sudah aktif, tinggal jalankan supabase/setup-store.sql di Supabase SQL Editor agar chat tersinkron antar perangkat.'
+      : (window.Store && Store.enabled)
+        ? 'Config Supabase sudah terisi. Pesan akan tersinkron otomatis saat server siap.'
+        : 'Pesan tersimpan di perangkatmu. Supaya bisa dipakai orang lain, isi Supabase di Integrasi & AI lalu publish ke GitHub Pages.';
+
   root.innerHTML = `
     ${UI.pageHead('Chat', 'Pesan pribadi, grup kelas, dan grup mata pelajaran.', `<button class="btn" data-newchat>${Util.icon('user', 17)} Chat dengan guru</button>`, 'Pesan')}
-    <div class="card card-pad" style="margin-bottom:14px;background:${window.Store && Store.enabled ? 'rgba(16,185,129,.10)' : 'var(--violet-soft)'};border-color:transparent"><div class="row" style="gap:10px"><span class="stat-ic ${window.Store && Store.enabled ? 'ic-green' : 'ic-brand'}" style="width:36px;height:36px">${Util.icon(window.Store && Store.enabled ? 'check' : 'sparkles', 18)}</span><div class="small"><strong>${window.Store && Store.enabled ? 'Mode online aktif.' : 'Mode lokal (perangkat ini).'}</strong> ${window.Store && Store.enabled ? 'Pesan/file akan tersinkron lewat Supabase. Pastikan semua orang membuka link web yang sama.' : 'Pesan tersimpan di perangkatmu. Supaya bisa dipakai orang lain, isi Supabase di Integrasi & AI lalu publish ke GitHub Pages.'}</div></div></div>
+    <div class="card card-pad" style="margin-bottom:14px;background:${chatBannerBg};border-color:transparent"><div class="row" style="gap:10px"><span class="stat-ic ${chatBannerIc}" style="width:36px;height:36px">${Util.icon(stRemote === 'connected' ? 'check' : 'sparkles', 18)}</span><div class="small"><strong>${chatBannerTitle}</strong> ${chatBannerMsg}</div></div></div>
     <div class="chat-layout" id="chat-layout">
       <div class="chat-list">
         <div class="chat-list-head"><div class="input-icon">${Util.icon('search', 16)}<input class="input" id="chat-search" placeholder="Cari percakapan…" style="padding-top:8px;padding-bottom:8px"></div></div>
