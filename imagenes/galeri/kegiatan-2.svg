@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img" aria-label="Ilustrasi study tour">
+  <defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#89f7fe"/><stop offset=".55" stop-color="#66a6ff"/><stop offset="1" stop-color="#3b82f6"/></linearGradient></defs>
+  <rect width="800" height="800" fill="url(#b)"/>
+  <circle cx="200" cy="180" r="80" fill="#fde68a"/>
+  <path d="M0 560 Q200 500 400 560 T800 560 V800 H0 Z" fill="#bfdbfe" opacity=".7"/>
+  <path d="M0 640 Q200 580 400 640 T800 640 V800 H0 Z" fill="#60a5fa" opacity=".8"/>
+  <g fill="#1e3a8a" opacity=".85">
+    <path d="M120 600 L200 470 L280 600 Z"/><path d="M200 600 L290 500 L380 600 Z"/>
+  </g>
+  <ellipse cx="600" cy="690" rx="70" ry="26" fill="#facc15"/>
+  <g stroke="#ffffff" stroke-width="6" opacity=".8" fill="none"><path d="M400 300 q30 -30 60 0"/><path d="M400 340 q45 -40 90 0"/></g>
+</svg>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Logo kelas ELFZWOLF">
+  <defs>
+    <linearGradient id="elf-g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6366f1"/>
+      <stop offset=".55" stop-color="#7c5cf0"/>
+      <stop offset="1" stop-color="#a855f7"/>
+    </linearGradient>
+    <linearGradient id="elf-shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="30" fill="url(#elf-g)"/>
+  <rect width="128" height="128" rx="30" fill="url(#elf-shine)"/>
+  <g>
+    <path d="M34 40 L34 26 L52 36 L64 32 L76 36 L94 26 L94 40 L88 52 L88 68 C88 84 78 96 64 104 C50 96 40 84 40 68 L40 52 Z" fill="#ffffff" opacity=".96"/>
+    <path d="M34 40 L34 26 L52 36 Z" fill="#c7b8ff"/>
+    <path d="M94 40 L94 26 L76 36 Z" fill="#c7b8ff"/>
+    <path d="M49 54 L60 61 L51 66 Z" fill="#6d4ae0"/>
+    <path d="M79 54 L68 61 L77 66 Z" fill="#6d4ae0"/>
+    <path d="M64 72 L56 80 L64 88 L72 80 Z" fill="#6d4ae0"/>
+    <path d="M64 88 L64 96" stroke="#6d4ae0" stroke-width="3" stroke-linecap="round"/>
+  </g>
+</svg>

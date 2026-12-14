@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img" aria-label="Ilustrasi perpisahan kelas">
+  <defs><linearGradient id="d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a18cd1"/><stop offset="1" stop-color="#fbc2eb"/></linearGradient></defs>
+  <rect width="800" height="800" fill="url(#d)"/>
+  <g fill="#ffffff" opacity=".85">
+    <rect x="80" y="80" width="40" height="40" rx="8" transform="rotate(15 100 100)"/>
+    <rect x="640" y="140" width="34" height="34" rx="7" transform="rotate(-20 657 157)"/>
+    <circle cx="700" cy="80" r="12"/><circle cx="120" cy="700" r="16"/>
+  </g>
+  <path d="M400 220 L440 300 L528 312 L464 374 L480 462 L400 420 L320 462 L336 374 L272 312 L360 300 Z" fill="#fde68a"/>
+  <g fill="#4c1d95">
+    <circle cx="300" cy="600" r="44"/><rect x="268" y="644" width="64" height="90" rx="24"/>
+    <circle cx="400" cy="580" r="44"/><rect x="368" y="624" width="64" height="110" rx="24"/>
+    <circle cx="500" cy="600" r="44"/><rect x="468" y="644" width="64" height="90" rx="24"/>
+  </g>
+</svg>

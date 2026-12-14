@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img" aria-label="Ilustrasi kegiatan alam">
+  <defs><linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4fc79"/><stop offset="1" stop-color="#96e6a1"/></linearGradient></defs>
+  <rect width="800" height="800" fill="url(#f)"/>
+  <path d="M0 520 L180 300 L360 520 Z" fill="#166534" opacity=".85"/>
+  <path d="M260 560 L460 280 L660 560 Z" fill="#15803d" opacity=".9"/>
+  <path d="M520 560 L680 360 L800 520 V800 H520 Z" fill="#14532d" opacity=".85"/>
+  <rect x="0" y="560" width="800" height="240" fill="#065f46" opacity=".85"/>
+  <path d="M360 700 L440 600 L520 700 Z" fill="#fbbf24"/><rect x="430" y="700" width="20" height="60" fill="#78350f"/>
+  <path d="M0 720 Q200 690 400 720 T800 720" stroke="#facc15" stroke-width="6" fill="none" opacity=".7"/>
+</svg>

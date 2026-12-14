@@ -1,0 +1,16 @@
+{
+  "name": "ELFZWOLF — Kelas XI SMA N 1 Pemalang",
+  "short_name": "ELFZWOLF",
+  "description": "Website resmi kelas XI ELFZWOLF: pengumuman, forum, galeri, chat, polling, dan aktivitas kelas.",
+  "lang": "id",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f6f7fb",
+  "theme_color": "#6366f1",
+  "icons": [
+    { "src": "imagenes/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "imagenes/logo-maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
