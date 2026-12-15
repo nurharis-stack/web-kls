@@ -1,4 +1,4 @@
-const CACHE = 'elfzwolf-v6';
+const CACHE = 'elfzwolf-v7';
 const ASSETS = [
   './',
   './index.html',

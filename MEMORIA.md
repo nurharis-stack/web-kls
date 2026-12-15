@@ -23,7 +23,7 @@ Diseñado para uso diario de toda la clase; los datos (perfil, anuncios, chat, e
 - `js/komunitas.js` — anuncios, foro (composer cepat + file apa saja + bagikan), galería/lightbox, polling, saran, chat (lampiran file).
 - `js/ekstra.js` — peringkat, juegos (retos, quiz, tebak gambar, roda), panel admin, integraciones + IA lokal + setup Supabase.
 - `js/app.js` — núcleo `App`: rutas, login/shell, búsqueda, notificaciones, tema, modo mantenimiento, PWA, boot + sync remote.
-- `manifest.webmanifest`, `sw.js` — PWA (cache `elfzwolf-v6`).
+- `manifest.webmanifest`, `sw.js` — PWA (cache `elfzwolf-v7`).
 - `imagenes/` — logo.svg, logo-maskable.svg, banner.svg, galeri/kegiatan-1..6.svg.
 
 ## Cuentas demo
@@ -49,8 +49,8 @@ Diseñado para uso diario de toda la clase; los datos (perfil, anuncios, chat, e
 - `js/config.js` guarda config Supabase pusat (URL + publishable/anon key); override lokal `elfzwolf_remote_cfg` hanya menimpa field non-kosong.
 - `js/store.js` maneja load/save a tabla Supabase `elfzwolf_store` (fila `kelas-xi-elfzwolf`). Si config vacío, modo lokal.
 - `DB.pullRemote()`/`pushRemote()` en `js/datos.js`; `App.syncRemote()` en boot/focus/visibility/intervalo (15s) untuk mendekati sinkron multi-perangkat.
-- 2026-12-14: Supabase URL/key publishable diisi di `js/config.js` dan dipush ke `main`. Cek REST: tabel `public.elfzwolf_store` belum ada (PGRST205). Jalankan `supabase/setup-store.sql` di Supabase SQL Editor untuk mengaktifkan sinkronisasi online penuh.
-- 2026-12-14: `Store` ditambah timeout 5s, status (`connected`/`table-missing`/`error`), dan strip `session` saat simpan; `DB` pakai flag `elfzwolf_dirty_v1` agar polling 15s tidak push ulang tanpa perubahan lokal; `App.boot` langsung render dari cache jika ada.
+- 2026-12-14: Tabel `public.elfzwolf_store` sudah dibuat di Supabase (cek REST HTTP 200) dan build GitHub Pages (`elfzwolf-v6`) sudah aktif di https://nurharis-stack.github.io/web-kls/.
+- 2026-12-15: Fix bug kritis `const Store` tidak otomatis menjadi `window.Store` di browser, sehingga pengecekan `window.Store` selalu falsy dan tidak pernah sync ke Supabase. Ditambah `window.Store = Store`, `window.DB = DB`, tracking `updated_at` (`elfzwolf_remote_ts_v1`), log masuk/keluar ke `activities`, dan preserve tab aktif saat auto-sync (`elfzwolf-v7`).
 
 ## Publish
 - 2026-12-14: repo GitHub dibuat `nurharis-stack/web-kls` (public), branch `main` dipush, GitHub Pages aktif (source `main` `/`).

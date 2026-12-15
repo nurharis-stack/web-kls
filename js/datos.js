@@ -257,8 +257,11 @@ const DB = (() => {
   let lastRemotePush = 0;
   let applyingRemote = false;
 
+  const REMOTE_TS_KEY = 'elfzwolf_remote_ts_v1';
   const isDirty = () => { try { return localStorage.getItem(DIRTY_KEY) === '1'; } catch (e) { return false; } };
   const setDirty = (v) => { try { if (v) localStorage.setItem(DIRTY_KEY, '1'); else localStorage.removeItem(DIRTY_KEY); } catch (e) {} };
+  const getRemoteTs = () => { try { return localStorage.getItem(REMOTE_TS_KEY) || ''; } catch (e) { return ''; } };
+  const setRemoteTs = (ts) => { try { if (ts) localStorage.setItem(REMOTE_TS_KEY, String(ts)); } catch (e) {} };
 
   const save = (opts = {}) => {
     try {
@@ -277,16 +280,17 @@ const DB = (() => {
   const scheduleRemotePush = () => {
     if (!window.Store || !Store.enabled) return;
     clearTimeout(remoteTimer);
-    remoteTimer = setTimeout(() => { pushRemote(); }, 900);
+    remoteTimer = setTimeout(() => { pushRemote(); }, 350);
   };
 
   const pushRemote = async () => {
     if (!window.Store || !Store.enabled) return { ok: false, reason: 'not-configured' };
     try {
-      await Store.save(state);
+      const res = await Store.save(state);
       lastRemotePush = Date.now();
       setDirty(false);
-      return { ok: true };
+      if (res && res.updatedAt) setRemoteTs(res.updatedAt);
+      return { ok: true, updatedAt: res && res.updatedAt };
     } catch (e) {
       console.warn('Remote save failed', e);
       return { ok: false, error: e, reason: e && e.reason || 'remote-error' };
@@ -295,12 +299,7 @@ const DB = (() => {
 
   const signature = (value) => JSON.stringify(Object.assign({}, value, { session: null }));
 
-  const pullRemote = async () => {
-    if (!window.Store || !Store.enabled) return { ok: false, reason: 'not-configured' };
-    const res = await Store.load();
-    if (!res.ok) return res;
-    if (res.empty || !res.data) return { ok: true, empty: true };
-    const remote = res.data;
+  const applyRemote = (remote, updatedAt) => {
     if (!remote || typeof remote !== 'object' || !Array.isArray(remote.users) || !remote.classInfo) return { ok: false, reason: 'invalid' };
     const before = signature(state);
     const localSession = state.session;
@@ -311,10 +310,20 @@ const DB = (() => {
       state.version = 1;
       state.session = localSession;
       try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
+      setDirty(false);
+      if (updatedAt) setRemoteTs(updatedAt);
     } finally {
       applyingRemote = false;
     }
-    return { ok: true, data: state, updatedAt: res.updatedAt, changed: before !== signature(state) };
+    return { ok: true, data: state, updatedAt, changed: before !== signature(state) };
+  };
+
+  const pullRemote = async () => {
+    if (!window.Store || !Store.enabled) return { ok: false, reason: 'not-configured' };
+    const res = await Store.load();
+    if (!res.ok) return res;
+    if (res.empty || !res.data) return { ok: true, empty: true };
+    return applyRemote(res.data, res.updatedAt);
   };
 
   const getUser = (id) => state.users.find((u) => u.id === id) || null;
@@ -323,12 +332,24 @@ const DB = (() => {
     state.session = id;
     const u = getUser(id);
     if (u) {
-      state.loginHistory.unshift({ userId: id, name: u.name, ts: new Date().toISOString() });
+      const ts = new Date().toISOString();
+      state.loginHistory.unshift({ userId: id, name: u.name, ts });
       state.loginHistory = state.loginHistory.slice(0, 30);
+      state.activities.unshift({ id: Util.uid('ac'), userId: id, action: 'Masuk ke website', ts });
+      state.activities = state.activities.slice(0, 100);
     }
     save();
   };
-  const logout = () => { state.session = null; save({ localOnly: true }); };
+  const logout = () => {
+    const u = user();
+    if (u) {
+      u.online = false;
+      state.activities.unshift({ id: Util.uid('ac'), userId: u.id, action: 'Keluar dari website', ts: new Date().toISOString() });
+      state.activities = state.activities.slice(0, 100);
+    }
+    state.session = null;
+    save({ localOnly: !u });
+  };
 
   const addNotification = (text, opts = {}) => {
     state.notifications.unshift({ id: Util.uid('n'), userId: opts.userId || null, text, type: opts.type || 'bell', ts: new Date().toISOString(), read: false, link: opts.link || '' });
@@ -360,5 +381,6 @@ const DB = (() => {
     save();
   };
 
-  return { get: () => state, save, seed, reset, getUser, user, setSession, logout, addNotification, log, progressFor, levelOf, levelName, exportData, importData, pullRemote, pushRemote, hasPending: isDirty, hasCached, KEY };
+  return { get: () => state, save, seed, reset, getUser, user, setSession, logout, addNotification, log, progressFor, levelOf, levelName, exportData, importData, pullRemote, pushRemote, applyRemote, getRemoteTs, hasPending: isDirty, hasCached, KEY };
 })();
+window.DB = DB;

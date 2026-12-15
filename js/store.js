@@ -12,7 +12,7 @@ const Store = (() => {
     'Content-Type': 'application/json'
   }, extra || {});
 
-  const fetchWithTimeout = (url, opts, ms = 5000) => {
+  const fetchWithTimeout = (url, opts, ms = 10000) => {
     if (typeof AbortController === 'undefined') return fetch(url, opts);
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), ms);
@@ -27,12 +27,12 @@ const Store = (() => {
 
   const save = async (state) => {
     if (!base() || !key()) { status = 'not-configured'; return { ok: false, reason: 'not-configured' }; }
-    const url = base() + '/rest/v1/' + encodeURIComponent(table()) + '?on_conflict=id';
+    const url = base() + '/rest/v1/' + encodeURIComponent(table()) + '?on_conflict=id&select=updated_at';
     const clean = Object.assign({}, state, { session: null });
     const body = JSON.stringify([{ id: rowId(), data: clean, updated_at: new Date().toISOString() }]);
     let res;
     try {
-      res = await fetchWithTimeout(url, { method: 'POST', headers: headers({ Prefer: 'resolution=merge-duplicates,return=minimal' }), body });
+      res = await fetchWithTimeout(url, { method: 'POST', headers: headers({ Prefer: 'resolution=merge-duplicates,return=representation' }), body }, 15000);
     } catch (e) {
       status = 'error';
       throw e;
@@ -45,7 +45,9 @@ const Store = (() => {
       throw err;
     }
     status = 'connected';
-    return { ok: true };
+    let updatedAt = null;
+    try { const rows = await res.json(); if (rows && rows[0]) updatedAt = rows[0].updated_at || null; } catch (e) { updatedAt = null; }
+    return { ok: true, updatedAt };
   };
 
   const load = async () => {
@@ -53,7 +55,7 @@ const Store = (() => {
     const url = base() + '/rest/v1/' + encodeURIComponent(table()) + '?select=data,updated_at&id=eq.' + encodeURIComponent(rowId()) + '&limit=1';
     let res;
     try {
-      res = await fetchWithTimeout(url, { headers: headers() });
+      res = await fetchWithTimeout(url, { headers: headers() }, 8000);
     } catch (e) {
       status = 'error';
       throw e;
@@ -79,3 +81,4 @@ const Store = (() => {
     load
   };
 })();
+window.Store = Store;

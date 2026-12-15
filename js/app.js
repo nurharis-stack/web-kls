@@ -302,40 +302,59 @@ const App = (() => {
   };
 
   /* ---------- Boot ---------- */
+  let syncing = false;
+  const rerenderPreservingTab = () => {
+    const activeTab = document.querySelector('#view [data-tab].active');
+    const tabId = activeTab ? activeTab.dataset.tab : '';
+    if (DB.user()) {
+      renderShell();
+      onRoute();
+      if (tabId) {
+        const btn = document.querySelector(`#view [data-tab="${tabId}"]`);
+        if (btn) btn.click();
+      }
+    } else renderAuth();
+  };
+
   const syncRemote = async (silent = true, rerender = true) => {
     if (!window.Store || !Store.enabled) return { ok: false, reason: 'not-configured' };
+    if (syncing) return { ok: false, reason: 'busy' };
+    syncing = true;
     try {
-      if (DB.hasPending && DB.hasPending()) {
-        const pushed = await DB.pushRemote();
-        if (!pushed.ok && pushed.reason === 'table-missing') {
-          if (!silent) Util.toast('Tabel Supabase belum dibuat. Jalankan supabase/setup-store.sql di SQL Editor.', 'error', 5000);
-          return pushed;
-        }
-      }
-      const res = await DB.pullRemote();
-      if (!res || !res.ok) {
+      const remote = await Store.load();
+      if (!remote || !remote.ok) {
         if (!silent) {
-          const reason = (res && (res.reason || (res.error && res.error.reason))) || '';
+          const reason = (remote && (remote.reason || (remote.error && remote.error.reason))) || '';
           if (reason === 'table-missing') Util.toast('Tabel Supabase belum dibuat. Jalankan supabase/setup-store.sql di SQL Editor.', 'error', 5000);
           else Util.toast('Gagal menyambung ke server. Cek koneksi/policy Supabase.', 'error');
         }
-        return res;
+        return remote;
       }
-      if (res.empty) {
+
+      let res = { ok: true, empty: !!remote.empty, changed: false };
+      if (remote.empty || !remote.data) {
         const seeded = await DB.pushRemote();
-        if (!seeded.ok && !silent) {
-          if (seeded.reason === 'table-missing') Util.toast('Tabel Supabase belum dibuat. Jalankan supabase/setup-store.sql di SQL Editor.', 'error', 5000);
-          else Util.toast('Gagal mengunggah data awal ke server.', 'error');
+        if (!seeded.ok) {
+          if (!silent) {
+            if (seeded.reason === 'table-missing') Util.toast('Tabel Supabase belum dibuat. Jalankan supabase/setup-store.sql di SQL Editor.', 'error', 5000);
+            else Util.toast('Gagal mengunggah data awal ke server.', 'error');
+          }
           return seeded;
         }
+      } else if (DB.hasPending && DB.hasPending() && DB.getRemoteTs && DB.getRemoteTs() && remote.updatedAt === DB.getRemoteTs()) {
+        const pushed = await DB.pushRemote();
+        if (!pushed.ok) {
+          if (!silent) Util.toast('Gagal mengirim perubahan ke server.', 'error');
+          return pushed;
+        }
+      } else {
+        res = DB.applyRemote(remote.data, remote.updatedAt);
       }
-      if (res.data && res.changed && rerender) {
+
+      if (res.changed && rerender) {
         const active = document.activeElement;
         const typing = active && ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName);
-        if (!typing) {
-          if (DB.user()) { renderShell(); onRoute(); }
-          else renderAuth();
-        }
+        if (!typing) rerenderPreservingTab();
       }
       if (!silent) Util.toast(res.changed ? 'Data kelas tersinkron dari server.' : (res.empty ? 'Data awal kelas diunggah ke server.' : 'Data sudah mutakhir.'), 'success');
       return res;
@@ -345,6 +364,8 @@ const App = (() => {
         else Util.toast('Gagal menyambung ke server. Cek koneksi/policy Supabase.', 'error');
       }
       return { ok: false, error: e, reason: e && e.reason };
+    } finally {
+      syncing = false;
     }
   };
 
@@ -360,8 +381,12 @@ const App = (() => {
     else renderAuth();
     if (window.Store && Store.enabled && DB.hasCached) syncRemote(true, true);
     window.addEventListener('focus', () => syncRemote(true));
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) syncRemote(true); });
-    setInterval(() => { if (window.Store && Store.enabled && !document.hidden) syncRemote(true); }, 15000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { if (window.Store && Store.enabled && DB.hasPending && DB.hasPending()) DB.pushRemote(); }
+      else syncRemote(true);
+    });
+    window.addEventListener('pagehide', () => { if (window.Store && Store.enabled && DB.hasPending && DB.hasPending()) DB.pushRemote(); });
+    setInterval(() => { if (window.Store && Store.enabled && !document.hidden) syncRemote(true); }, 10000);
     registerSW();
   };
 
